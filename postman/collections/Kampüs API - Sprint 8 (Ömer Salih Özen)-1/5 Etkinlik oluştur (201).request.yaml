@@ -1,0 +1,31 @@
+$kind: http-request
+description: POST /events (tam body) - 201 Created · yeni id
+url: http://localhost:3000/events
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Git Atölyesi",
+      "category": "Atölye",
+      "capacity": 30,
+      "date": "2026-12-01",
+      "time": "14:00",
+      "location": "Bilgisayar Laboratuvarı 1",
+      "description": "Git ve GitHub ile ilk adımlar."
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Durum Kodu 201 Created (Kayıt Oluşturuldu)', function () {
+          pm.response.to.have.status(201);
+      });
+      pm.test('Yeni Kayda Benzersiz ID Atandı', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData).to.have.property('id');
+          pm.expect(jsonData.title).to.eql('Git Atölyesi');
+      });
+    language: text/javascript
+order: 5000

@@ -1,11 +1,11 @@
-# Kampüs Etkinlikleri — Express REST API (Sprint 8)
+# Kampüs Etkinlikleri — Express REST API (Sprint 9 · Tam CRUD)
 
-Bu proje, Kampüs Etkinlikleri sistemi için geliştirilmiş Express ve MongoDB/Mongoose tabanlı REST API servisidir.
+Bu proje, Kampüs Etkinlikleri sistemi için geliştirilmiş Express ve MongoDB/Mongoose tabanlı REST API servisidir. Sprint 9 kapsamında `PATCH`, `DELETE`, `?search`, `?category` ve `/events/upcoming` uç noktaları eksiksiz uygulanmıştır.
 
 - **Öğrenci:** Ömer Salih Özen
 - **Öğrenci No:** `2416501011`
 - **Port:** `3000`
-- **Veritabanı:** MongoDB Atlas (Cloud) / MongoDB Community Server (Local)
+- **Veritabanı:** MongoDB Atlas (Cloud)
 
 ---
 
@@ -23,56 +23,50 @@ Proje kökünde `.env.example` şablonu bulunmaktadır:
 PORT=3000
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/kampus
 ```
-Yerel geliştirme için `.env` dosyasını oluşturun:
-```bash
-cp .env.example .env
-```
-> **Önemli Güvenlik Notu:** `.env` ve `node_modules` dosyaları `.gitignore` dosyasında yer alır ve GitHub deposuna commit edilmez.
+> **Güvenlik Notu:** `.env` ve `node_modules` dosyaları `.gitignore`'dadır ve GitHub'a commit edilmez.
 
-### 3. Veritabanını Başlatma ve Tohumlama (Seed)
-Veritabanına 6 adet başlangıç kampüs etkinliğini yüklemek için:
+### 3. Veritabanını Tohumlama (Seed)
+Veritabanına 2'si geçmiş, 4'ü gelecek tarihli 6 adet başlangıç etkinliğini yüklemek için:
 ```bash
 npm run seed
 ```
-*(Bu komut arka arkaya kaç kez çalıştırılırsa çalıştırılsın veritabanını temizleyip tam olarak 6 kayıt olmasını garanti eder).*
+*(Bu komut arka arkaya kaç kez çalıştırılırsa çalıştırılsın tam olarak 6 kayıt ekler).*
 
 ### 4. Sunucuyu Başlatma
-Geliştirme modu (`node --watch` ile dosya değişince otomatik yeniden başlatma):
 ```bash
 npm run dev
-```
-
-Üretim modu:
-```bash
-npm start
-```
-
-Sunucu başarıyla başlatıldığında konsola şu çıktı yazılır:
-```
-API: http://localhost:3000
-Mongoose veritabanına bağlandı: ...
 ```
 
 ---
 
 ## 📜 REST Sözleşmesi Tablosu
 
-| Method | Endpoint | Amaç | Başarılı | Hata | Durum |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| **GET** | `/health` | Sağlık kontrolü & öğrenci bilgisi | 200 | — | Tamamlandı |
-| **GET** | `/events` | MongoDB'den tüm etkinlikleri getir | 200 | 500 | Sprint 8 |
-| **GET** | `/events/:id` | Tek etkinlik (olmayan/geçersiz id 404) | 200 | 404 | Sprint 8 |
-| **POST** | `/events` | MongoDB'ye yeni etkinlik ekle | 201 | 400 | Sprint 8 |
-| **PUT/PATCH** | `/events/:id` | Etkinlik güncelle | 200 | 400, 404 | Tamamlandı |
-| **DELETE** | `/events/:id` | Etkinlik sil | 204 | 404 | Tamamlandı |
+| Method | Endpoint | Başarılı | Hata | Durum |
+| :--- | :--- | :--- | :--- | :--- |
+| **GET** | `/health` | `200` | — | çalışıyor |
+| **GET** | `/events?search=&category=` | `200` | — | çalışıyor |
+| **GET** | `/events/upcoming` | `200` (tarihe göre sıralı) | — | çalışıyor |
+| **GET** | `/events/:id` | `200` | `404` | çalışıyor |
+| **POST** | `/events` | `201` | `400` | çalışıyor |
+| **PATCH** | `/events/:id` | `200` (güncel kayıt) | `400`, `404` | çalışıyor |
+| **DELETE** | `/events/:id` | `204` (gövde yok) | `404` | çalışıyor |
+
+- **Hata Formatı:** `{ "error": { "message": "…" } }`
+- **ID Kuralı:** Geçersiz ya da olmayan id her yerde `404`.
+- **Tarih Formatı:** Tarih her yerde `"GG-AA-YYYY"` (örn. `"15-10-2026"`).
 
 ---
 
-## 🧪 Postman Test Koleksiyonu
-Postman testleri `backend/requests/Kampus-API.postman_collection.json` dosyasında ve `backend/requests/Kampüs API` klasöründe yer almaktadır:
-1. `GET /health` -> 200 OK (`student: "2416501011"`)
-2. `GET /events` -> 200 OK (6 kayıt)
-3. `GET /events/event-2` -> 200 OK (event-2 detayı)
-4. `GET /events/yok` -> 404 Not Found (`error.message`)
-5. `POST /events` (tam body) -> 201 Created (yeni oluşturulan etkinlik ve id)
-6. `POST /events` (eksik veri) -> 400 Bad Request (`title, category and date are required`)
+## 🧪 Postman & Newman ile Otomatik Test
+
+### Derste Masada Kontrol (Newman)
+Backend çalışırken terminalde:
+```bash
+newman run https://webdersi.vercel.app/test.json
+```
+*(Beklenen Çıktı: 18 istek, 45 test, 0 hata)*
+
+### Postman Runner ile Çalıştırma
+1. Postman › **Import** → `https://webdersi.vercel.app/test.json` (veya `backend/requests/kampus-api.json`)
+2. Koleksiyona sağ tık › **Run collection** › **Run**
+3. Runner çıktısı: `backend/requests/run-results.json`

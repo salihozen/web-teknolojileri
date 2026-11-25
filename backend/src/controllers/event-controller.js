@@ -1,153 +1,109 @@
-import { events as defaultEvents } from "../data/events.js";
-import Event from "../models/event.js";
 import mongoose from "mongoose";
+import Event from "../models/event-model.js";
+import { todayStart } from "../utils/date.js";
 
-// GET /events (?category=Atölye isteğe bağlı)
-export async function getEvents(req, res) {
+const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+
+function notFound(res) {
+  return res.status(404).json({ error: { message: "Event not found" } });
+}
+
+// GET /events (?category=Atölye & ?search=atölye)
+export async function getEvents(req, res, next) {
   try {
-    const { category } = req.query;
-    if (mongoose.connection.readyState === 1) {
-      const filter = category ? { category } : {};
-      const list = await Event.find(filter, { _id: 0, __v: 0 }).lean();
-      return res.json(list);
+    const { category, search } = req.query;
+    const filter = {};
+    if (category) filter.category = category;
+    if (search) {
+      // ( * ? gibi işaretler aramayı bozmasın
+      const guvenli = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.title = { $regex: guvenli, $options: "i" };
     }
-    const list = category
-      ? defaultEvents.filter((e) => e.category === category)
-      : defaultEvents;
-    return res.json(list);
+    const events = await Event.find(filter).sort({ date: 1 });
+    res.json(events);
   } catch (err) {
-    return res.status(500).json({ error: { message: err.message } });
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
   }
 }
 
-// GET /events/:id (Sprint 8: olmayan ve geçersiz id 404)
-export async function getEventById(req, res) {
+// GET /events/upcoming (Bugün ve sonrası, en yakın önce)
+export async function getUpcomingEvents(req, res, next) {
   try {
-    const { id } = req.params;
-    if (!id || id === "undefined" || id === "null") {
-      return res.status(404).json({ error: { message: "Event not found" } });
-    }
-
-    if (mongoose.connection.readyState === 1) {
-      const isObjectId = mongoose.isValidObjectId(id);
-      const query = isObjectId
-        ? { $or: [{ id }, { _id: id }, { id: `event-${id}` }] }
-        : { $or: [{ id }, { id: `event-${id}` }] };
-      const event = await Event.findOne(query, { _id: 0, __v: 0 }).lean();
-      if (!event) {
-        return res.status(404).json({ error: { message: "Event not found" } });
-      }
-      return res.json(event);
-    }
-
-    const event = defaultEvents.find((e) => e.id === id || e.id === `event-${id}`);
-    if (!event) {
-      return res.status(404).json({ error: { message: "Event not found" } });
-    }
-    return res.json(event);
+    const events = await Event
+      .find({ date: { $gte: todayStart() } })
+      .sort({ date: 1, time: 1 });
+    res.json(events);
   } catch (err) {
-    if (err.name === "CastError") {
-      return res.status(404).json({ error: { message: "Event not found" } });
-    }
-    return res.status(500).json({ error: { message: err.message } });
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
   }
 }
 
-// POST /events (Sprint 8: POST 201 dönüyor; eksik veri 400 dönüyor ve sunucu çökmüyor)
-export async function createEvent(req, res) {
+// GET /events/:id
+export async function getEventById(req, res, next) {
   try {
-    const { title, category, capacity, date, time, location, description } = req.body ?? {};
-
-    // Eksik veri kontrolü -> 400
-    if (!title || !category || !date) {
-      return res.status(400).json({ error: { message: "title, category and date are required" } });
-    }
-
-    const newEventData = {
-      id: `event-${Date.now()}`,
-      title: String(title).trim(),
-      category: String(category).trim(),
-      date: String(date).trim(),
-      capacity: Number(capacity) || 0,
-      time: time ? String(time).trim() : "",
-      location: location ? String(location).trim() : "",
-      description: description ? String(description).trim() : ""
-    };
-
-    if (mongoose.connection.readyState === 1) {
-      const created = await Event.create(newEventData);
-      const result = created.toObject ? created.toObject() : { ...created };
-      delete result._id;
-      delete result.__v;
-      return res.status(201).json(result);
-    }
-
-    defaultEvents.push(newEventData);
-    return res.status(201).json(newEventData);
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const event = await Event.findById(req.params.id);
+    if (!event) return notFound(res);
+    res.json(event);
   } catch (err) {
-    if (err.name === "ValidationError") {
+    if (err.name === "CastError") return notFound(res);
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
+  }
+}
+
+// POST /events
+export async function createEvent(req, res, next) {
+  try {
+    const event = await Event.create(req.body);
+    res.status(201).json(event);
+  } catch (err) {
+    if (err.name === "ValidationError" || err.name === "CastError") {
       return res.status(400).json({ error: { message: err.message } });
     }
-    return res.status(500).json({ error: { message: err.message } });
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
   }
 }
 
-// PUT /events/:id
-export async function updateEvent(req, res) {
+// PATCH /events/:id
+export async function updateEvent(req, res, next) {
   try {
-    const { id } = req.params;
-    const updateData = req.body ?? {};
-
-    if (mongoose.connection.readyState === 1) {
-      const isObjectId = mongoose.isValidObjectId(id);
-      const query = isObjectId
-        ? { $or: [{ id }, { _id: id }, { id: `event-${id}` }] }
-        : { $or: [{ id }, { id: `event-${id}` }] };
-      const updated = await Event.findOneAndUpdate(query, updateData, {
-        new: true,
-        runValidators: true,
-        projection: { _id: 0, __v: 0 }
-      }).lean();
-      if (!updated) return res.status(404).json({ error: { message: "Event not found" } });
-      return res.json(updated);
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const body = req.body ?? {};
+    if (Object.keys(body).length === 0) {
+      return res.status(400).json({ error: { message: "Body is empty" } });
     }
-
-    const index = defaultEvents.findIndex((e) => e.id === id);
-    if (index === -1) return res.status(404).json({ error: { message: "Event not found" } });
-    defaultEvents[index] = { ...defaultEvents[index], ...updateData };
-    return res.json(defaultEvents[index]);
+    const korunan = Object.keys(body).filter((k) => KORUNAN_ALANLAR.includes(k));
+    if (korunan.length > 0) {
+      return res.status(400).json({ error: { message: `${korunan.join(", ")} cannot be changed` } });
+    }
+    const event = await Event.findByIdAndUpdate(req.params.id, body, {
+      returnDocument: "after", // güncellenmiş kaydı döndür
+      runValidators: true, // schema kuralları burada da çalışsın
+    });
+    if (!event) return notFound(res);
+    res.json(event);
   } catch (err) {
-    if (err.name === "CastError") {
-      return res.status(404).json({ error: { message: "Event not found" } });
-    }
-    if (err.name === "ValidationError") {
+    if (err.name === "ValidationError" || err.name === "CastError") {
       return res.status(400).json({ error: { message: err.message } });
     }
-    return res.status(500).json({ error: { message: err.message } });
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
   }
 }
 
 // DELETE /events/:id
-export async function deleteEvent(req, res) {
+export async function deleteEvent(req, res, next) {
   try {
-    const { id } = req.params;
-
-    if (mongoose.connection.readyState === 1) {
-      const isObjectId = mongoose.isValidObjectId(id);
-      const query = isObjectId ? { $or: [{ id }, { _id: id }] } : { id };
-      const deleted = await Event.findOneAndDelete(query);
-      if (!deleted) return res.status(404).json({ error: { message: "Event not found" } });
-      return res.status(204).send();
-    }
-
-    const index = defaultEvents.findIndex((e) => e.id === id);
-    if (index === -1) return res.status(404).json({ error: { message: "Event not found" } });
-    defaultEvents.splice(index, 1);
-    return res.status(204).send();
+    if (!mongoose.isValidObjectId(req.params.id)) return notFound(res);
+    const event = await Event.findByIdAndDelete(req.params.id);
+    if (!event) return notFound(res); // ikinci silme de buraya
+    res.status(204).end();
   } catch (err) {
-    if (err.name === "CastError") {
-      return res.status(404).json({ error: { message: "Event not found" } });
-    }
-    return res.status(500).json({ error: { message: err.message } });
+    if (next) return next(err);
+    res.status(500).json({ error: { message: err.message } });
   }
 }

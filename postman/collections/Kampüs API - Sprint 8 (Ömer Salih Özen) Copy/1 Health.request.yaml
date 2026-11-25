@@ -1,0 +1,17 @@
+$kind: http-request
+description: GET /health - 200 OK · ok + time + student
+url: http://localhost:3000/health
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Durum Kodu 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test('Öğrenci Numarası Doğru (2416501011)', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.student).to.eql('2416501011');
+          pm.expect(jsonData.status).to.eql('ok');
+      });
+    language: text/javascript
+order: 1000

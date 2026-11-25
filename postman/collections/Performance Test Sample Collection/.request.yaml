@@ -1,0 +1,7 @@
+$kind: http-request
+name: ""
+description: ""
+url: |
+  http://localhost:3000/events
+method: GET
+order: 1000

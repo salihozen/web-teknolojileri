@@ -1,13 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import dns from "node:dns";
-import { events } from "../data/events.js";
-import Event from "../models/event.js";
-
-// Okul/öğrenci ağlarında DNS çözümlemesini garantiye al
-try {
-  dns.setServers(["8.8.8.8", "1.1.1.1"]);
-} catch (e) {}
+import { events } from "../data/seed-events.js";
+import Event from "../models/event-model.js";
 
 const targetURI = process.argv[2] || process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/kampus";
 
@@ -16,18 +10,22 @@ async function seed() {
   await mongoose.connect(targetURI);
   console.log("Bağlantı başarılı!");
 
-  // İki kez veya daha fazla çalıştırıldığında da tam olarak 6 kayıt olmasını garanti et
   await Event.deleteMany({});
-  console.log("Mevcut koleksiyon temizlendi.");
+  console.log("Mevcut etkinlikler temizlendi.");
+
+  try {
+    await Event.collection.dropIndex("id_1");
+    console.log("Eski id_1 indeksi temizlendi.");
+  } catch (e) {}
 
   await Event.insertMany(events);
-  console.log(`${events.length} adet başlangıç etkinliği başarıyla eklendi.`);
+  console.log(`${events.length} etkinlik eklendi`);
 
   const count = await Event.countDocuments();
-  console.log(`Koleksiyondaki toplam kayıt sayısı: ${count}`);
+  console.log(`Koleksiyondaki toplam kayıt: ${count}`);
 
   await mongoose.connection.close();
-  console.log("Mongoose bağlantısı kapatıldı.");
+  console.log("Bağlantı kapatıldı.");
 }
 
 seed()

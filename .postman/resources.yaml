@@ -11,3 +11,4 @@ localResources:
 cloudResources:
   collections:
     ../backend/requests/Kampüs API: kampus-api-sprint-7
+    ../postman/collections/Kampüs API - Sprint 8 (Ömer Salih Özen)-2: b0100ac0-3e45-41fd-ad8e-6e3af2f6e03e

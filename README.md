@@ -84,24 +84,31 @@ npm run build
 npm run lint
 ```
 
-### Backend (Sprint 8 — MongoDB & Mongoose REST API)
+### Backend (Sprint 9 — Tam CRUD: PATCH, DELETE ve Sorgular)
 Detaylı REST API sözleşmesi ve dokümantasyon için [backend/README.md](./backend/README.md) dosyasına bakabilirsiniz.
 
 ```bash
 cd backend
 npm install
-npm run seed   # MongoDB veritabanına 6 başlangıç kaydı yükler (idempotent)
+npm run seed   # MongoDB Atlas veritabanına 6 başlangıç kaydı yükler (2 geçmiş, 4 gelecek tarihli)
 npm run dev    # Express API sunucusunu başlatır
 ```
 
-#### Sprint 8 Kontrol Listesi & Doğrulama:
-- ✅ **1. npm install + npm run dev çalışıyor:** Sunucu sorunsuz başlar ve veritabanına bağlanır.
-- ✅ **2. Bağlantı ayrı modülde & URI .env'den okunuyor:** `backend/src/models/db.js` üzerinden `.env` içindeki `MONGODB_URI` kullanılır. `.env.example` şablonu mevcuttur.
-- ✅ **3. Schema kuralları:** `Event` şemasında `required`, `trim`, `timestamps: true` ve en az bir kısıt (`min`, `max`, `minlength`) mevcuttur.
-- ✅ **4. npm run seed:** 6 kayıt ekler; iki kez (veya defalarca) çalıştırılsa bile tam olarak 6 kayıt olmasını garanti eder.
-- ✅ **5. GET /events ve GET /events/:id:** MongoDB'den okur; olmayan ve geçersiz id'ler için 404 döner.
-- ✅ **6. POST /events:** 201 Created döner; eksik veri durumunda 400 döner ve sunucu çökmez.
-- ✅ **7. Kalıcılık:** Sunucu yeniden başlayınca POST ile eklenen kayıtlar veritabanında durur.
+#### Masada Test (Newman):
+```bash
+newman run https://webdersi.vercel.app/test.json
+```
+*(18 istek, 45 test, 0 hata)*
+
+#### Sprint 9 Tamamlanan Maddeler:
+- ✅ **Adım 0 (Seed Verisi):** `src/data/seed-events.js` ile 2 geçmiş tarihli, toplam 6 etkinlik; `npm run seed` ile idempotent yükleme.
+- ✅ **Adım 1 (Tarih GG-AA-YYYY):** `src/utils/date.js` (`parseDate`, `formatDate`, `todayStart`), Mongoose şemasında `Date` tipi, `set`/`get` fonksiyonları ve `toJSON: { getters: true }`.
+- ✅ **Adım 2 (Route Sırası):** `routes/event-routes.js` içinde sabit route `/upcoming`, parametreli `/:id`'den önce tanımlandı.
+- ✅ **Adım 3 & 4 (PATCH /events/:id):** Sadece gönderilen alanlar güncellenir, `_id`, `createdAt`, `updatedAt`, `__v` korumalıdır (400 döner), boş gövde 400 döner, `returnDocument: "after"` ve `runValidators: true` aktif.
+- ✅ **Adım 5 (DELETE /events/:id):** `findByIdAndDelete` ile silinir; 204 No Content döner (yanıt gövdesi yok); tekrar silmede veya olmayan id'de 404 döner.
+- ✅ **Adım 6 (Arama ve Filtre):** `GET /events?search=&category=` ile regex tabanlı Türkçe duyarlı arama ve kategori filtresi, tarihe göre sıralı (`sort({ date: 1 })`).
+- ✅ **Adım 7 (Yaklaşan Etkinlikler):** `GET /events/upcoming` bugünden sonraki etkinlikleri artan tarih ve saate göre listeler (`{ date: { $gte: todayStart() } }`).
+- ✅ **Adım 8 (Collection Runner & Newman):** 18 istek, 45 test %100 yeşil (0 hata).
 
 Sağlık kontrolü: `http://localhost:3000/health` (Dönen JSON: `student: "2416501011"`)
 Etkinlikler: `http://localhost:3000/events`

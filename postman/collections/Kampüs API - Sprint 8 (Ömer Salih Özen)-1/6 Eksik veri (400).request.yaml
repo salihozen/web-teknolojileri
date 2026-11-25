@@ -1,0 +1,24 @@
+$kind: http-request
+description: POST /events (sadece title) - 400 Bad Request · error.message
+url: http://localhost:3000/events
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "title": "Git Atölyesi"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Eksik Veri için 400 Bad Request Döndü', function () {
+          pm.response.to.have.status(400);
+      });
+      pm.test('Sunucu Çökmedi ve Hata Mesajı Döndü', function () {
+          var jsonData = pm.response.json();
+          pm.expect(jsonData.error).to.be.an('object');
+      });
+    language: text/javascript
+order: 6000

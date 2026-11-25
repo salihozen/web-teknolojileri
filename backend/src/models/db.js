@@ -1,40 +1,25 @@
 import mongoose from "mongoose";
-import dns from "node:dns";
 
-// Okul, yurt veya yerel ağlarda MongoDB Atlas srv kaydı (querySrv EBADRESP) hatasını önlemek için güvenilir DNS sunucuları tanımlanır
-try {
-  dns.setServers(["8.8.8.8", "1.1.1.1"]);
-} catch (e) {
-  // Varsayılan DNS ile devam edilir
-}
-
-const localURI = "mongodb://127.0.0.1:27017/kampus";
-const dbURI = process.env.MONGODB_URI || localURI;
+const dbURI = process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/kampus";
 
 async function connectDB() {
   try {
-    await mongoose.connect(dbURI, {
-      serverSelectionTimeoutMS: 5000
-    });
+    await mongoose.connect(dbURI);
   } catch (err) {
     console.error("Mongoose bağlantı hatası:", err.message);
-    if (dbURI !== localURI) {
-      console.log("Atlas bağlantısı kurulamadı (IP İzin Listesi / Ağ kontrol ediniz). Yerel MongoDB'ye geçiliyor...");
-      try {
-        await mongoose.connect(localURI);
-        console.log(`Yerel MongoDB'ye (${localURI}) başarıyla bağlanıldı.`);
-      } catch (localErr) {
-        console.error("Yerel MongoDB bağlantı hatası:", localErr.message);
-      }
-    }
   }
 }
 
 connectDB();
 
-// Bağlantı Olayları (Connection Events) - Web-8 Slayt 96-105
+// Bağlantı Olayları (Connection Events) - Web-8 Slayt 96-105 & Sprint 9 Slayt 3
 mongoose.connection.on("connected", () => {
-  console.log(`Mongoose veritabanına bağlandı: ${mongoose.connection.host || dbURI}`);
+  const isAtlas = (mongoose.connection.host || dbURI).includes("mongodb.net") || dbURI.includes("mongodb+srv");
+  if (isAtlas) {
+    console.log("MongoDB bağlandı (Atlas)");
+  } else {
+    console.log(`MongoDB bağlandı: ${mongoose.connection.host || dbURI}`);
+  }
 });
 
 mongoose.connection.on("error", (err) => {
@@ -75,7 +60,6 @@ process.on("SIGTERM", () => {
   });
 });
 
-// Modellerin yüklenmesi
-import "./event.js";
+import "./event-model.js";
 
 export default mongoose;

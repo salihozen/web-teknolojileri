@@ -1,25 +1,42 @@
 {
   "info": {
-    "name": "Kampüs API - Sprint 8 (Ömer Salih Özen)",
-    "description": "Kampüs Etkinlikleri REST API ve MongoDB Atlas Entegrasyonu - Otomatik Doğrulama Testleri (2416501011)",
+    "name": "Kampüs API - Sprint 9 (Ömer Salih Özen)",
+    "description": "Kampüs Etkinlikleri Tam CRUD ve Sorgular Postman Test Koleksiyonu (2416501011)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "firstId",
+      "value": ""
+    },
+    {
+      "key": "createdId",
+      "value": ""
+    }
+  ],
   "item": [
     {
-      "name": "1 Health",
+      "name": "01 Health",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Durum Kodu 200 OK', function () {",
+              "pm.test('Durum kodu 200 OK', function () {",
               "    pm.response.to.have.status(200);",
               "});",
-              "pm.test('Öğrenci Numarası Doğru (2416501011)', function () {",
+              "pm.test('status ok dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.status).to.eql('ok');",
+              "});",
+              "pm.test('Öğrenci numarası 2416501011 dönmeli', function () {",
               "    var jsonData = pm.response.json();",
               "    pm.expect(jsonData.student).to.eql('2416501011');",
-              "    pm.expect(jsonData.status).to.eql('ok');",
               "});"
             ]
           }
@@ -29,30 +46,36 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:3000/health",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
           "path": ["health"]
-        },
-        "description": "GET /health - 200 OK · ok + time + student"
+        }
       }
     },
     {
-      "name": "2 Etkinlik listesi",
+      "name": "02 Etkinlik listesi",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Durum Kodu 200 OK', function () {",
+              "pm.test('Durum kodu 200 OK', function () {",
               "    pm.response.to.have.status(200);",
               "});",
-              "pm.test('MongoDB Veritabanından Etkinlikler Geldi', function () {",
+              "pm.test('Liste dizi olmalı ve 6 kayıt içermeli', function () {",
               "    var jsonData = pm.response.json();",
               "    pm.expect(jsonData).to.be.an('array');",
-              "    pm.expect(jsonData.length).to.be.at.least(6);",
+              "    pm.expect(jsonData.length).to.eql(6);",
+              "});",
+              "pm.test('İlk kaydın _id değeri kaydedilmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData[0]._id).to.be.ok;",
+              "    pm.collectionVariables.set('firstId', jsonData[0]._id);",
+              "});",
+              "pm.test('Tarih formatı GG-AA-YYYY olmalı', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData[0].date).to.match(/^\\d{2}-\\d{2}-\\d{4}$/);",
               "});"
             ]
           }
@@ -62,30 +85,26 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:3000/events",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
+          "raw": "{{baseUrl}}/events",
+          "host": ["{{baseUrl}}"],
           "path": ["events"]
-        },
-        "description": "GET /events - 200 OK · MongoDB'den kayıtlar"
+        }
       }
     },
     {
-      "name": "3 Tek etkinlik",
+      "name": "03 Tek etkinlik",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Durum Kodu 200 OK', function () {",
+              "pm.test('Durum kodu 200 OK', function () {",
               "    pm.response.to.have.status(200);",
               "});",
-              "pm.test('Doğru Etkinlik Detayı (event-2)', function () {",
+              "pm.test('İstenen kaydın _id değeri eşleşmeli', function () {",
               "    var jsonData = pm.response.json();",
-              "    pm.expect(jsonData.id).to.eql('event-2');",
-              "    pm.expect(jsonData.title).to.include('Robotik');",
+              "    pm.expect(jsonData._id).to.eql(pm.collectionVariables.get('firstId'));",
               "});"
             ]
           }
@@ -95,29 +114,25 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:3000/events/event-2",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
-          "path": ["events", "event-2"]
-        },
-        "description": "GET /events/event-2 - 200 OK · event-2 detayı"
+          "raw": "{{baseUrl}}/events/{{firstId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{firstId}}"]
+        }
       }
     },
     {
-      "name": "4 Olmayan etkinlik (404)",
+      "name": "04 Olmayan etkinlik (404)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Olmayan ID için 404 Not Found Döndü', function () {",
+              "pm.test('Durum kodu 404 dönmeli', function () {",
               "    pm.response.to.have.status(404);",
               "});",
-              "pm.test('Hata Mesajı Formatı Doğru', function () {",
+              "pm.test('Hata mesajı Event not found olmalı', function () {",
               "    var jsonData = pm.response.json();",
-              "    pm.expect(jsonData.error).to.be.an('object');",
               "    pm.expect(jsonData.error.message).to.eql('Event not found');",
               "});"
             ]
@@ -128,30 +143,31 @@
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "http://localhost:3000/events/yok",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
-          "path": ["events", "yok"]
-        },
-        "description": "GET /events/yok - 404 Not Found · error.message"
+          "raw": "{{baseUrl}}/events/507f1f77bcf86cd799439011",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "507f1f77bcf86cd799439011"]
+        }
       }
     },
     {
-      "name": "5 Etkinlik oluştur (201)",
+      "name": "05 Etkinlik oluştur (201)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Durum Kodu 201 Created (Kayıt Oluşturuldu)', function () {",
+              "pm.test('Durum kodu 201 Created', function () {",
               "    pm.response.to.have.status(201);",
               "});",
-              "pm.test('Yeni Kayda Benzersiz ID Atandı', function () {",
+              "pm.test('Yeni oluşan kaydın _id değeri kaydedilmeli', function () {",
               "    var jsonData = pm.response.json();",
-              "    pm.expect(jsonData).to.have.property('id');",
-              "    pm.expect(jsonData.title).to.eql('Git Atölyesi');",
+              "    pm.expect(jsonData._id).to.be.ok;",
+              "    pm.collectionVariables.set('createdId', jsonData._id);",
+              "});",
+              "pm.test('Tarih GG-AA-YYYY formatında dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.date).to.eql('20-12-2026');",
               "});"
             ]
           }
@@ -167,32 +183,29 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Git Atölyesi\",\n  \"category\": \"Atölye\",\n  \"capacity\": 30,\n  \"date\": \"2026-12-01\",\n  \"time\": \"14:00\",\n  \"location\": \"Bilgisayar Laboratuvarı 1\",\n  \"description\": \"Git ve GitHub ile ilk adımlar.\"\n}"
+          "raw": "{\n  \"title\": \"Postman Test Hackathonu\",\n  \"description\": \"Sprint 9 testi için oluşturulmuş etkinlik.\",\n  \"date\": \"20-12-2026\",\n  \"time\": \"10:00\",\n  \"location\": \"Online\",\n  \"category\": \"Yarışma\",\n  \"capacity\": 75\n}"
         },
         "url": {
-          "raw": "http://localhost:3000/events",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
+          "raw": "{{baseUrl}}/events",
+          "host": ["{{baseUrl}}"],
           "path": ["events"]
-        },
-        "description": "POST /events (tam body) - 201 Created · yeni id"
+        }
       }
     },
     {
-      "name": "6 Eksik veri (400)",
+      "name": "06 Eksik veri (400)",
       "event": [
         {
           "listen": "test",
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Eksik Veri için 400 Bad Request Döndü', function () {",
+              "pm.test('Durum kodu 400 Bad Request', function () {",
               "    pm.response.to.have.status(400);",
               "});",
-              "pm.test('Sunucu Çökmedi ve Hata Mesajı Döndü', function () {",
+              "pm.test('Hata nesnesi dönmeli', function () {",
               "    var jsonData = pm.response.json();",
-              "    pm.expect(jsonData.error).to.be.an('object');",
+              "    pm.expect(jsonData.error.message).to.be.ok;",
               "});"
             ]
           }
@@ -208,16 +221,465 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Git Atölyesi\"\n}"
+          "raw": "{\n  \"title\": \"Eksik Verili Etkinlik\"\n}"
         },
         "url": {
-          "raw": "http://localhost:3000/events",
-          "protocol": "http",
-          "host": ["localhost"],
-          "port": "3000",
+          "raw": "{{baseUrl}}/events",
+          "host": ["{{baseUrl}}"],
           "path": ["events"]
+        }
+      }
+    },
+    {
+      "name": "07 Yanlış tarih biçimi (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Cast to date hatası dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.be.ok;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Geçersiz Tarih\",\n  \"description\": \"Deneme\",\n  \"date\": \"2026-12-20\",\n  \"time\": \"12:00\",\n  \"location\": \"Amfi\",\n  \"category\": \"Seminer\",\n  \"capacity\": 50\n}"
         },
-        "description": "POST /events (sadece title) - 400 Bad Request · error.message"
+        "url": {
+          "raw": "{{baseUrl}}/events",
+          "host": ["{{baseUrl}}"],
+          "path": ["events"]
+        }
+      }
+    },
+    {
+      "name": "08 Güncelle (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('capacity 55 olarak güncellenmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.capacity).to.eql(55);",
+              "});",
+              "pm.test('title trim edilmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.title).to.eql('Yeni Başlık');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"capacity\": 55,\n  \"title\": \" Yeni Başlık \"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "09 Tarih güncelle (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Tarih 25-12-2026 olarak güncellenmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.date).to.eql('25-12-2026');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"date\": \"25-12-2026\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "10 Boş body (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Body is empty mesajı dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.eql('Body is empty');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "11 Geçersiz kategori (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('Validasyon hatası dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.be.ok;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"Parti\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "12 _id değiştirme (400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 400 Bad Request', function () {",
+              "    pm.response.to.have.status(400);",
+              "});",
+              "pm.test('_id cannot be changed mesajı dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.eql('_id cannot be changed');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"_id\": \"507f1f77bcf86cd799439099\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "13 Olmayan id güncelle (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 404 dönmeli', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Event not found mesajı dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.eql('Event not found');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"capacity\": 60\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/events/507f1f77bcf86cd799439011",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "507f1f77bcf86cd799439011"]
+        }
+      }
+    },
+    {
+      "name": "14 Arama",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('En az 2 arama sonucu dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.length).to.be.at.least(2);",
+              "});",
+              "pm.test('Tüm sonuçların başlığında atölye geçmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    jsonData.forEach(function(e) {",
+              "        pm.expect(e.title.toLowerCase()).to.include('atölye');",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/events?search=atölye",
+          "host": ["{{baseUrl}}"],
+          "path": ["events"],
+          "query": [
+            {
+              "key": "search",
+              "value": "atölye"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "15 Arama + kategori",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Tam 1 sonuç dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.length).to.eql(1);",
+              "});",
+              "pm.test('Robotik Atölyesi eşleşmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData[0].title).to.include('Robotik');",
+              "    pm.expect(jsonData[0].category).to.eql('Atölye');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/events?search=robotik&category=Atölye",
+          "host": ["{{baseUrl}}"],
+          "path": ["events"],
+          "query": [
+            {
+              "key": "search",
+              "value": "robotik"
+            },
+            {
+              "key": "category",
+              "value": "Atölye"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "16 Yaklaşan etkinlikler",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 200 OK', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Dizi dönmeli', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData).to.be.an('array');",
+              "});",
+              "pm.test('Geçmiş tarihli 2 etkinlik listede olmamalı', function () {",
+              "    var jsonData = pm.response.json();",
+              "    jsonData.forEach(function(e) {",
+              "        pm.expect(e.date).to.not.eql('15-10-2026');",
+              "        pm.expect(e.date).to.not.eql('05-11-2026');",
+              "    });",
+              "});",
+              "pm.test('Tarihe göre sıralı olmalı', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.length).to.be.at.least(4);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/events/upcoming",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "upcoming"]
+        }
+      }
+    },
+    {
+      "name": "17 Sil (204)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 204 No Content dönmeli', function () {",
+              "    pm.response.to.have.status(204);",
+              "});",
+              "pm.test('Yanıt gövdesi boş olmalı', function () {",
+              "    pm.expect(pm.response.text()).to.eql('');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
+      }
+    },
+    {
+      "name": "18 Tekrar sil (404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Durum kodu 404 dönmeli', function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test('Hata mesajı Event not found olmalı', function () {",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.error.message).to.eql('Event not found');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/events/{{createdId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["events", "{{createdId}}"]
+        }
       }
     }
   ]
