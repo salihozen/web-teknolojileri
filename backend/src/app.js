@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import "./models/db.js";
 import eventRoutes from "./routes/event-routes.js";
+import authRoutes from "./routes/auth-routes.js";
 
 const app = express();
 
@@ -29,6 +30,7 @@ app.get("/", (req, res) => {
   });
 });
 
+app.use("/auth", authRoutes);
 app.use("/events", eventRoutes);
 app.use("/event", eventRoutes);
 

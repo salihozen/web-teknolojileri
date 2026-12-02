@@ -7,7 +7,7 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "seed": "node src/scripts/seed.js",
-    "test": "node test-sprint8.js"
+    "test": "node test-sprint10.js"
   },
   "keywords": [
     "express",
@@ -18,9 +18,11 @@
   "author": "Ömer Salih Özen",
   "license": "ISC",
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.12.2"
   }
 }

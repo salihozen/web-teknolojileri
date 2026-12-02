@@ -44,6 +44,11 @@ const eventSchema = new mongoose.Schema(
       required: [true, "capacity alanı zorunludur"],
       min: [0, "capacity negatif olamaz"],
       max: [10000, "capacity 10000'den büyük olamaz"]
+    },
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: [true, "owner alanı zorunludur"]
     }
   },
   {

@@ -1,6 +1,6 @@
-# Kampüs Etkinlikleri — Express REST API (Sprint 9 · Tam CRUD)
+# Kampüs Etkinlikleri — Express REST API (Sprint 10 · Kimlik, JWT ve Yetki)
 
-Bu proje, Kampüs Etkinlikleri sistemi için geliştirilmiş Express ve MongoDB/Mongoose tabanlı REST API servisidir. Sprint 9 kapsamında `PATCH`, `DELETE`, `?search`, `?category` ve `/events/upcoming` uç noktaları eksiksiz uygulanmıştır.
+Bu proje, Kampüs Etkinlikleri sistemi için geliştirilmiş Express ve MongoDB/Mongoose tabanlı REST API servisidir. Sprint 10 kapsamında `bcryptjs` parola hashleme, `jsonwebtoken` (JWT) kimlik doğrulama ve etkinlik sahipliği (`owner`) yetkilendirmesi eklenmiştir.
 
 - **Öğrenci:** Ömer Salih Özen
 - **Öğrenci No:** `2416501011`
@@ -22,15 +22,16 @@ Proje kökünde `.env.example` şablonu bulunmaktadır:
 ```env
 PORT=3000
 MONGODB_URI=mongodb+srv://<username>:<password>@<cluster-url>/kampus
+JWT_SECRET=uzun-rastgele-bir-gizli-anahtar-yazin
+JWT_EXPIRES_IN=1h
 ```
-> **Güvenlik Notu:** `.env` ve `node_modules` dosyaları `.gitignore`'dadır ve GitHub'a commit edilmez.
+> **Güvenlik Notu:** `.env` ve `node_modules` dosyaları `.gitignore`'dadır ve GitHub'a commit edilmez. Kodda yedek secret yoktur.
 
 ### 3. Veritabanını Tohumlama (Seed)
-Veritabanına 2'si geçmiş, 4'ü gelecek tarihli 6 adet başlangıç etkinliğini yüklemek için:
+Veritabanına bir seed kullanıcısı (`admin@kampus.edu.tr`) ve ona bağlı 6 adet başlangıç etkinliği yüklemek için:
 ```bash
 npm run seed
 ```
-*(Bu komut arka arkaya kaç kez çalıştırılırsa çalıştırılsın tam olarak 6 kayıt ekler).*
 
 ### 4. Sunucuyu Başlatma
 ```bash
@@ -41,32 +42,24 @@ npm run dev
 
 ## 📜 REST Sözleşmesi Tablosu
 
-| Method | Endpoint | Başarılı | Hata | Durum |
-| :--- | :--- | :--- | :--- | :--- |
-| **GET** | `/health` | `200` | — | çalışıyor |
-| **GET** | `/events?search=&category=` | `200` | — | çalışıyor |
-| **GET** | `/events/upcoming` | `200` (tarihe göre sıralı) | — | çalışıyor |
-| **GET** | `/events/:id` | `200` | `404` | çalışıyor |
-| **POST** | `/events` | `201` | `400` | çalışıyor |
-| **PATCH** | `/events/:id` | `200` (güncel kayıt) | `400`, `404` | çalışıyor |
-| **DELETE** | `/events/:id` | `204` (gövde yok) | `404` | çalışıyor |
-
-- **Hata Formatı:** `{ "error": { "message": "…" } }`
-- **ID Kuralı:** Geçersiz ya da olmayan id her yerde `404`.
-- **Tarih Formatı:** Tarih her yerde `"GG-AA-YYYY"` (örn. `"15-10-2026"`).
+| Method | Endpoint | Yetki | Başarılı | Hata | Durum |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| **POST** | `/auth/register` | Herkes | `201` (hash yok) | `400`, `409` | çalışıyor |
+| **POST** | `/auth/login` | Herkes | `200` (`{ token, user }`) | `401` | çalışıyor |
+| **GET** | `/auth/me` | Bearer JWT | `200` | `401` | çalışıyor |
+| **GET** | `/health` | Herkes | `200` | — | çalışıyor |
+| **GET** | `/events?search=&category=` | Herkes | `200` | — | çalışıyor |
+| **GET** | `/events/upcoming` | Herkes | `200` | — | çalışıyor |
+| **GET** | `/events/:id` | Herkes | `200` | `404` | çalışıyor |
+| **POST** | `/events` | Bearer JWT | `201` (`owner` token'dan) | `400`, `401` | çalışıyor |
+| **PATCH** | `/events/:id` | Sadece `owner` | `200` | `400`, `401`, `403`, `404` | çalışıyor |
+| **DELETE** | `/events/:id` | Sadece `owner` | `204` (gövde yok) | `401`, `403`, `404` | çalışıyor |
 
 ---
 
-## 🧪 Postman & Newman ile Otomatik Test
-
-### Derste Masada Kontrol (Newman)
-Backend çalışırken terminalde:
+## 🧪 Testler
 ```bash
-newman run https://webdersi.vercel.app/test.json
+cd backend
+npm test
 ```
-*(Beklenen Çıktı: 18 istek, 45 test, 0 hata)*
-
-### Postman Runner ile Çalıştırma
-1. Postman › **Import** → `https://webdersi.vercel.app/test.json` (veya `backend/requests/kampus-api.json`)
-2. Koleksiyona sağ tık › **Run collection** › **Run**
-3. Runner çıktısı: `backend/requests/run-results.json`
+*(30/30 test yeşil)*

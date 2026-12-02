@@ -84,31 +84,24 @@ npm run build
 npm run lint
 ```
 
-### Backend (Sprint 9 — Tam CRUD: PATCH, DELETE ve Sorgular)
+### Backend (Sprint 10 — Kimlik, Kayıt, Giriş, JWT ve Sahiplik)
 Detaylı REST API sözleşmesi ve dokümantasyon için [backend/README.md](./backend/README.md) dosyasına bakabilirsiniz.
 
 ```bash
 cd backend
 npm install
-npm run seed   # MongoDB Atlas veritabanına 6 başlangıç kaydı yükler (2 geçmiş, 4 gelecek tarihli)
+npm run seed   # Seed kullanıcısı + 6 etkinlik yükler
 npm run dev    # Express API sunucusunu başlatır
+npm test       # Sprint 10 Auth & Sahiplik testlerini çalıştırır (30/30)
 ```
 
-#### Masada Test (Newman):
-```bash
-newman run https://webdersi.vercel.app/test.json
-```
-*(18 istek, 45 test, 0 hata)*
-
-#### Sprint 9 Tamamlanan Maddeler:
-- ✅ **Adım 0 (Seed Verisi):** `src/data/seed-events.js` ile 2 geçmiş tarihli, toplam 6 etkinlik; `npm run seed` ile idempotent yükleme.
-- ✅ **Adım 1 (Tarih GG-AA-YYYY):** `src/utils/date.js` (`parseDate`, `formatDate`, `todayStart`), Mongoose şemasında `Date` tipi, `set`/`get` fonksiyonları ve `toJSON: { getters: true }`.
-- ✅ **Adım 2 (Route Sırası):** `routes/event-routes.js` içinde sabit route `/upcoming`, parametreli `/:id`'den önce tanımlandı.
-- ✅ **Adım 3 & 4 (PATCH /events/:id):** Sadece gönderilen alanlar güncellenir, `_id`, `createdAt`, `updatedAt`, `__v` korumalıdır (400 döner), boş gövde 400 döner, `returnDocument: "after"` ve `runValidators: true` aktif.
-- ✅ **Adım 5 (DELETE /events/:id):** `findByIdAndDelete` ile silinir; 204 No Content döner (yanıt gövdesi yok); tekrar silmede veya olmayan id'de 404 döner.
-- ✅ **Adım 6 (Arama ve Filtre):** `GET /events?search=&category=` ile regex tabanlı Türkçe duyarlı arama ve kategori filtresi, tarihe göre sıralı (`sort({ date: 1 })`).
-- ✅ **Adım 7 (Yaklaşan Etkinlikler):** `GET /events/upcoming` bugünden sonraki etkinlikleri artan tarih ve saate göre listeler (`{ date: { $gte: todayStart() } }`).
-- ✅ **Adım 8 (Collection Runner & Newman):** 18 istek, 45 test %100 yeşil (0 hata).
+#### Sprint 10 Tamamlanan Maddeler:
+- ✅ **Paketler & Ortam Değişkenleri:** `bcryptjs`, `jsonwebtoken` kuruldu; `.env.example` içine `JWT_SECRET` ve `JWT_EXPIRES_IN` eklendi; `server.js` açılışında `JWT_SECRET` yoksa sunucu duruyor (kodda yedek secret yok).
+- ✅ **User Modeli (`src/models/user-model.js`):** `name`, `email` (`unique`, `lowercase`, `trim`), `passwordHash`, `timestamps: true`, `toJSON` transform ile `passwordHash` ve `__v` yanıtlardan gizleniyor.
+- ✅ **Kayıt (`POST /auth/register`):** Eksik alan veya 6 karakterden kısa parola `400`, aynı e-posta `409`, parola `bcrypt.hash(..., 10)` ile hashleniyor, `201` dönüyor.
+- ✅ **Giriş (`POST /auth/login`):** Yanlış parola ve kayıtsız e-posta aynı mesajla `401`, doğru girişte `{ token, user }` dönüyor.
+- ✅ **JWT Middleware & `/auth/me`:** `jwt.verify` ile `Bearer <token>` doğrulaması; token yoksa, bozuksa, `Bearer ` öneki yoksa, farklı secret ile imzalanmışsa veya süresi dolmuşsa `401`.
+- ✅ **Etkinlik Sahipliği (`owner`):** `POST`, `PATCH`, `DELETE` token ister (`401`). `owner` token'dan alınır, body'deki `owner` yok sayılır. Başkasının etkinliğini değiştirmek/silmek `403`, kendi etkinliğini güncellemek `200` ve silmek `204` döner. `GET` uç noktaları token olmadan çalışır.
 
 Sağlık kontrolü: `http://localhost:3000/health` (Dönen JSON: `student: "2416501011"`)
 Etkinlikler: `http://localhost:3000/events`
